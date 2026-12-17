@@ -169,7 +169,7 @@ header p{margin:0;color:#d8e3c6}
 .qty .plus{background:var(--olive);color:#fff;border-color:var(--olive)}
 .qty b{min-width:34px;text-align:center;font-size:18px}
 @media(max-width:420px){.item{grid-template-columns:52px minmax(0,1fr)}.ico{width:52px;height:52px}.ico svg{width:46px;height:46px}.qty{grid-column:1/-1;justify-content:flex-end}}
-.bar{position:fixed;inset-inline:0;bottom:0;background:var(--deep);color:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar{position:sticky;bottom:0;background:var(--deep);color:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
 .bar .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between}.bar b{font-size:20px}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -188,7 +188,7 @@ header p{margin:0;color:#d8e3c6}
 @media (min-width:1240px){.sb{padding:16px 16px 0;background:var(--bg)}.sb-in{border-radius:20px 20px 0 0}.sb-tag{max-width:1240px;margin:0 auto;border-radius:0 0 20px 20px}}
 @media (max-width:640px){.sb-in{aspect-ratio:2.2/1}.sb-in h1{right:2.8%;max-width:64%;font-size:6.2cqw}.sb-in h1.l2{font-size:5cqw}.sb-in h1.l3{font-size:4cqw}.sb-tag{font-size:14px;padding:8px 14px}}
 /* ذيل المنصة */
-.ft{background:var(--soft);border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:26px 0 22px;margin-top:8px}
+.ft{background:var(--soft);border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:26px 0 22px;margin-top:0}
 .ft .wrap{max-width:1080px;display:grid;grid-template-columns:1.2fr 1fr;gap:18px 32px;align-items:start}
 .ft-b{display:flex;gap:12px;align-items:flex-start}
 .ft-b i{flex:none;width:40px;height:40px;border-radius:11px;background:var(--gold);color:var(--deep);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:22px}
@@ -202,7 +202,7 @@ header p{margin:0;color:#d8e3c6}
 .ft-l svg{width:18px;height:18px;flex:none}
 .ft-bt{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}
 .ft-bt a{color:var(--acc);font-weight:700}
-body.v-shop .ft{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.ft-c>span a,.ft-bt a{display:inline-block;padding:9px 0}
 @media (max-width:640px){.ft .wrap{grid-template-columns:1fr}}
 </style>
 <div id="shopView" class="hide">
@@ -250,11 +250,13 @@ body.v-shop .ft{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .lines{margin:8px 0;font-size:15px}.lines div,.sum div{display:flex;justify-content:space-between;gap:8px}
 .sum{border-top:1px dashed var(--line);padding-top:6px;font-size:15px}.sum .tot{font-size:18px;font-weight:800;color:var(--acc)}
 .fee{display:flex;gap:6px;align-items:center;margin:8px 0;background:var(--soft);border-radius:12px;padding:8px}
-.fee span{flex:none;font-weight:600;font-size:14px}.fee input{width:auto;flex:1;background:var(--bg);padding:8px}
+.fee span{flex:none;font-weight:600;font-size:14px}.fee input{width:auto;flex:1 1 70px;min-width:70px;background:var(--bg);padding:8px;text-align:center}
 .fee button{flex:none;background:var(--olive);color:#fff;min-height:40px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .acts>*{flex:1 1 30%;min-height:42px;font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-weight:600;padding:0 8px}
 .acts .wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.lines div span:last-child,.sum div span:last-child{white-space:nowrap;flex:none}
+@media (max-width:420px){.fee{flex-wrap:wrap}.fee>span:first-child{flex-basis:100%}.acts>*{flex:1 1 auto;text-align:center}.acts .wa{flex-basis:100%}}
 .prep div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:17px}
 .prep svg{width:36px;height:36px;flex:none}.prep span{flex:1}
 .pe{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
