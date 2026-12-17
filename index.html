@@ -255,6 +255,12 @@ header p{margin:0;color:#d8e3c6}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .acts>*{flex:1 1 30%;min-height:42px;font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-weight:600;padding:0 8px}
 .acts .wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.pay-opt{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);cursor:pointer}
+.pay-opt input{width:20px;height:20px;flex:none;accent-color:var(--olive)}
+.pay-box{border-inline-start:3px solid var(--gold);padding:2px 12px 8px;margin:6px 0 4px}
+.pay-ask{margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pay-ask b{display:block;margin-bottom:6px;font-size:15px}
+.pay-ask .acts{margin-top:4px}
 .lines div span:last-child,.sum div span:last-child{white-space:nowrap;flex:none}
 @media (max-width:420px){.fee{flex-wrap:wrap}.fee>span:first-child{flex-basis:100%}.acts>*{flex:1 1 auto;text-align:center}.acts .wa{flex-basis:100%}}
 .prep div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:17px}
@@ -317,6 +323,24 @@ header p{margin:0;color:#d8e3c6}
       <label for="sPhone">رقم الهاتف</label><input id="sPhone" maxlength="25" dir="ltr" style="text-align:right">
       <div class="okm" id="setMsg"></div>
       <button class="btn-ok" id="saveShop" type="button">حفظ</button>
+      <h3 style="margin-top:28px">معلومات الدفع</h3>
+      <p class="note" style="margin:4px 0 6px">تُدخلها مرة واحدة، ثم تختار إرسالها للزبون على واتساب بعد إرسال المجموع.</p>
+      <label class="pay-opt"><input type="checkbox" id="pyBankOn"> تحويل إلى حساب بنكي</label>
+      <div class="pay-box hide" id="pyBank">
+        <label for="pyBankName">اسم البنك</label><input id="pyBankName" maxlength="60" placeholder="مثال: البنك الشعبي">
+        <label for="pyHolder">اسم صاحب الحساب</label><input id="pyHolder" maxlength="80">
+        <label for="pyRib">رقم الحساب (RIB)</label><input id="pyRib" maxlength="40" dir="ltr" inputmode="numeric" style="text-align:right">
+      </div>
+      <label class="pay-opt"><input type="checkbox" id="pyTrOn"> حوالة عبر وكالات تحويل الأموال</label>
+      <div class="pay-box hide" id="pyTr">
+        <label for="pyTrName">الاسم الكامل للمستفيد</label><input id="pyTrName" maxlength="80">
+        <label for="pyTrCity">المدينة</label><input id="pyTrCity" maxlength="40">
+        <label for="pyTrPhone">رقم الهاتف</label><input id="pyTrPhone" maxlength="25" dir="ltr" inputmode="tel" style="text-align:right">
+        <label for="pyTrAg">الوكالات المقبولة (اختياري)</label><input id="pyTrAg" maxlength="80" placeholder="مثال: وفاكاش، كاش بلوس">
+      </div>
+      <label for="pyNote">ملاحظة تُضاف إلى الرسالة (اختياري)</label><input id="pyNote" maxlength="200" placeholder="مثال: المرجو إرسال صورة وصل الأداء">
+      <div class="err" id="pyMsg"></div>
+      <button class="btn-ok" id="savePay" type="button">حفظ معلومات الدفع</button>
       <h3 style="margin-top:28px">تغيير الرمز السري</h3>
       <label for="newPin">الرمز الجديد (6 أحرف أو أرقام على الأقل)</label><input id="newPin" type="password" autocomplete="new-password">
       <div class="err" id="newPinMsg"></div>
@@ -637,6 +661,53 @@ function custMsg(o){
     o.mode==="توصيل" ? `مصاريف التوصيل: ${fmt(o.delivery_fee||0)} درهم` : `الاستلام: من عندنا`,
     `المجموع: ${fmt(total(o))} درهم`, `شكراً لثقتكم.`].join("\n");
 }
+/* ---- معلومات الدفع ---- */
+const payStep = new Map();
+const PAY = () => shop.payment || {};
+function payMsg(o, which){
+  const p = PAY(), L = [`معلومات الأداء لطلبك رقم #${o.code} (المجموع: ${fmt(total(o))} درهم${o.has_unpriced?" +":""}):`];
+  const line = (k,v) => v ? `${k}: ${v}` : null;
+  if ((which==="bank"||which==="both") && p.bank?.on) L.push("", "تحويل بنكي:", ...[line("البنك",p.bank.bank), line("صاحب الحساب",p.bank.holder), line("رقم الحساب (RIB)",p.bank.rib)].filter(Boolean));
+  if ((which==="transfer"||which==="both") && p.transfer?.on) L.push("", "حوالة:", ...[line("المستفيد",p.transfer.name), line("المدينة",p.transfer.city), line("الهاتف",p.transfer.phone), line("الوكالات",p.transfer.agencies)].filter(Boolean));
+  if (p.note) L.push("", p.note);
+  L.push("", "شكراً لكم.");
+  return L.join("\n");
+}
+function payBox(o){
+  const id = Number(o.id), st = payStep.get(id); if (!st) return "";
+  if (st === "ask") return `<div class="pay-ask"><b>إرسال معلومات الدفع للزبون؟</b><div class="acts">
+      <button type="button" class="btn-ok" data-py="yes" data-id="${id}">نعم</button><button type="button" data-py="no" data-id="${id}">لا</button></div></div>`;
+  const p = PAY(), bank = !!p.bank?.on, tr = !!p.transfer?.on;
+  if (!bank && !tr) return `<div class="pay-ask"><b>لم تُضف معلومات الدفع بعد.</b><span class="note">أضفها مرة واحدة من «الإعدادات».</span><div class="acts">
+      <button type="button" class="btn-ok" data-py="set" data-id="${id}">فتح الإعدادات</button><button type="button" data-py="no" data-id="${id}">إغلاق</button></div></div>`;
+  const wa = w => `https://wa.me/${intl(o.phone)}?text=${encodeURIComponent(payMsg(o,w))}`;
+  return `<div class="pay-ask"><b>اختر ما ترسله للزبون:</b><div class="acts">
+      ${bank ? `<a class="wa" data-pydone="${id}" href="${wa("bank")}" target="_blank" rel="noopener">الحساب البنكي</a>` : ""}
+      ${tr ? `<a class="wa" data-pydone="${id}" href="${wa("transfer")}" target="_blank" rel="noopener">معلومات الحوالة</a>` : ""}
+      ${bank && tr ? `<a class="wa" data-pydone="${id}" href="${wa("both")}" target="_blank" rel="noopener">الطريقتان معاً</a>` : ""}
+      <button type="button" data-py="no" data-id="${id}">إلغاء</button></div></div>`;
+}
+let payFilled = false;
+function fillPay(){
+  if (payFilled) return; payFilled = true;
+  const p = PAY(), b = p.bank || {}, t = p.transfer || {};
+  $("pyBankOn").checked = !!b.on; $("pyBankName").value = b.bank||""; $("pyHolder").value = b.holder||""; $("pyRib").value = b.rib||"";
+  $("pyTrOn").checked = !!t.on; $("pyTrName").value = t.name||""; $("pyTrCity").value = t.city||""; $("pyTrPhone").value = t.phone||""; $("pyTrAg").value = t.agencies||"";
+  $("pyNote").value = p.note||""; payToggle();
+}
+function payToggle(){ $("pyBank").classList.toggle("hide", !$("pyBankOn").checked); $("pyTr").classList.toggle("hide", !$("pyTrOn").checked); }
+$("pyBankOn").onchange = payToggle; $("pyTrOn").onchange = payToggle;
+$("savePay").onclick = async () => {
+  const pay = {bank:{on:$("pyBankOn").checked, bank:$("pyBankName").value, holder:$("pyHolder").value, rib:$("pyRib").value},
+    transfer:{on:$("pyTrOn").checked, name:$("pyTrName").value, city:$("pyTrCity").value, phone:$("pyTrPhone").value, agencies:$("pyTrAg").value},
+    note:$("pyNote").value};
+  $("pyMsg").className = "err"; $("pyMsg").textContent = "";
+  try { const r = await m("tb_m_save_payment", {p_payment:pay});
+    if (!r.ok) return $("pyMsg").textContent = r.error==="bank" ? "اكتب اسم صاحب الحساب ورقم الحساب" : r.error==="transfer" ? "اكتب اسم المستفيد من الحوالة" : "تعذّر الحفظ";
+    shop.payment = r.payment; $("pyMsg").className = "okm"; $("pyMsg").textContent = "تم حفظ معلومات الدفع ✓"; render();
+  } catch(e){ $("pyMsg").textContent = "تعذّر الاتصال"; }
+};
+
 let prodsDirty = true;
 function render(){
   const today = new Date().toDateString();
@@ -658,11 +729,11 @@ function render(){
         ${o.mode==="توصيل" ? `<div><span>التوصيل</span><span>${fmt(o.delivery_fee||0)} درهم</span></div>` : ""}
         <div class="tot"><span>المجموع</span><span>${fmt(total(o))} درهم</span></div></div>
       <div class="acts">
-        <a class="wa" href="https://wa.me/${intl(o.phone)}?text=${encodeURIComponent(custMsg(o))}" target="_blank" rel="noopener">إرسال المجموع للزبون</a>
+        <a class="wa" data-pay="${id}" href="https://wa.me/${intl(o.phone)}?text=${encodeURIComponent(custMsg(o))}" target="_blank" rel="noopener">إرسال المجموع للزبون</a>
         ${o.status==="new" ? `<button type="button" data-a="ready" data-id="${id}">تم التحضير</button>` : ""}
         ${o.status!=="done" ? `<button type="button" data-a="done" data-id="${id}">تم التسليم</button>` : `<button type="button" data-a="new" data-id="${id}">إرجاع</button>`}
         <button type="button" data-a="del" data-id="${id}">حذف</button>
-      </div></div>`;
+      </div>${payBox(o)}</div>`;
   }).join("") : `<p class="note">لا توجد طلبات هنا. ستظهر الطلبات الجديدة تلقائياً عند وصولها.</p>`;
 
   const sums = {};
@@ -671,6 +742,7 @@ function render(){
   $("prep").innerHTML = rows.length ? rows.map(i => `<div>${iconOf(products.find(p=>p.id===i.id))}<span>${esc(i.name)}</span><b>${fmt(i.q)} ${esc(i.unit)}</b></div>`).join("") : `<p class="note">لا شيء للتحضير حالياً.</p>`;
 
   if (prodsDirty){ prodsDirty = false; renderProds(); }
+  fillPay();
   $("sName").value ||= shop.name || ""; $("sTag").value ||= shop.tagline || ""; $("sPhone").value ||= shop.phone || "";
 }
 const UNITS = ["كلغ","نصف كلغ","لتر","نصف لتر","5 لتر","قنينة","برطمان","علبة","كيس","وحدة"];
@@ -736,6 +808,15 @@ $("prods").onclick = async e => {
   }
 };
 $("orders").onclick = async e => {
+  const wp = e.target.closest("a[data-pay]");
+  if (wp){ payStep.set(Number(wp.dataset.pay), "ask"); setTimeout(render, 300); return; }
+  const wd = e.target.closest("a[data-pydone]");
+  if (wd){ payStep.delete(Number(wd.dataset.pydone)); setTimeout(render, 300); return; }
+  const py = e.target.closest("button[data-py]");
+  if (py){ const id = Number(py.dataset.id), v = py.dataset.py;
+    if (v==="yes") payStep.set(id, "pick"); else payStep.delete(id);
+    if (v==="set") showTab("set");
+    render(); return; }
   const b = e.target.closest("button[data-a]"); if(!b) return;
   const id = Number(b.dataset.id), a = b.dataset.a;
   if (a==="del" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "تأكيد الحذف؟"; return; }
