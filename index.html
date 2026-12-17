@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلبات</title>
+<meta name="description" content="منصة طلبات: اطلب من محلك المفضل بمسح كود QR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10160c);--ink:light-dark(#1b2414,#eef2e6);--soft:light-dark(#f3f6ee,#1a2313);--line:light-dark(#dfe5d4,#2c3822);--olive:#3d5a1f;--deep:#24370f;--gold:#d9a521;--mute:light-dark(#5b6650,#a9b59b);--acc:light-dark(#3d5a1f,#b9d68a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}.hide{display:none!important}
+.note{color:var(--mute);font-size:14px}.err{color:#c0392b;font-size:14px;min-height:20px}.okm{color:#1f8f4e;font-size:14px;min-height:20px}
+.btn-gold{background:var(--gold);color:#1b1404;font-weight:800;font-size:17px}
+.btn-ghost{background:var(--soft);border:1px solid var(--line)}
+.btn-ok{background:var(--olive);color:#fff;font-weight:800}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+header{background:var(--deep);color:#fff;padding:22px 0 24px}
+header h1{font-size:clamp(26px,6vw,38px);line-height:1.15;margin:0 0 4px;font-weight:800}
+header p{margin:0;color:#d8e3c6}
+.bar-head .wrap{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar-head button{background:rgb(255 255 255/.12);color:#fff;min-height:38px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0}
+.tabs button{background:var(--soft);border:1px solid var(--line);flex:none}
+.tabs button.on{background:var(--olive);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.seg button{background:var(--soft);border:1px solid var(--line);padding:0 6px}
+.seg button.on{background:var(--olive);color:#fff;border-color:var(--olive)}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-top:16px}.row>*{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= الصفحة الرئيسية للمنصة ================= -->
+<div id="homeView" class="hide">
+<header><div class="wrap"><h1>طلبات</h1><p>اطلب من محلك مباشرة، بدون انتظار وبدون رسائل كثيرة.</p></div></header>
+<main class="wrap" style="padding:24px 16px">
+  <p>امسح كود QR الموجود في المحل أو على بطاقته لتفتح صفحة الطلب الخاصة به.</p>
+  <p class="note">أنت تاجر؟ <a href="#admin" style="color:var(--acc);font-weight:700">ادخل إلى لوحة محلك</a></p>
+</main>
+</div>
+
+<!-- ================= واجهة الزبون ================= -->
+<style>
+.list{display:grid;gap:10px;padding:18px 0 140px}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:16px}
+.item.on{border-color:var(--olive);background:var(--soft)}
+.ico{width:64px;height:64px;border-radius:14px;background:light-dark(#f7f3e6,#232b1a);display:grid;place-items:center}
+.ico svg{width:56px;height:56px}
+.item h3{margin:0;font-size:17px;line-height:1.3}.item small{color:var(--mute);font-size:14px}
+.price{font-weight:800;color:var(--acc)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:44px;padding:0;background:var(--soft);font-size:22px;border:1px solid var(--line)}
+.qty .plus{background:var(--olive);color:#fff;border-color:var(--olive)}
+.qty b{min-width:34px;text-align:center;font-size:18px}
+@media(max-width:420px){.item{grid-template-columns:52px minmax(0,1fr)}.ico{width:52px;height:52px}.ico svg{width:46px;height:46px}.qty{grid-column:1/-1;justify-content:flex-end}}
+.bar{position:fixed;inset-inline:0;bottom:0;background:var(--deep);color:#fff;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between}.bar b{font-size:20px}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-size:22px}
+.recap{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.recap div{display:flex;justify-content:space-between;gap:8px}
+.big{font-size:44px;font-weight:800;color:var(--acc);letter-spacing:2px;margin:6px 0}
+</style>
+<div id="shopView" class="hide">
+<header><div class="wrap"><h1 id="shopName">…</h1><p id="shopTag"></p></div></header>
+<main class="wrap"><div class="list" id="list"><p class="note">جارٍ تحميل المنتجات…</p></div></main>
+<div class="bar" id="cartBar"><div class="wrap">
+  <div><small>المجموع</small><br><b id="total">0 درهم</b></div>
+  <button class="btn-gold" id="goCheckout" disabled>إتمام الطلب</button>
+</div></div>
+
+<div class="sheet hide" id="checkout"><div>
+  <h2>معلوماتك</h2>
+  <div class="recap" id="recap"></div>
+  <label for="cName">الاسم</label><input id="cName" autocomplete="name" maxlength="80">
+  <label for="cPhone">رقم الهاتف</label><input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="06XXXXXXXX" maxlength="25" dir="ltr" style="text-align:right">
+  <label>طريقة الاستلام</label>
+  <div class="seg" id="mode"><button type="button" data-m="توصيل" class="on">توصيل</button><button type="button" data-m="استلام">أستلم بنفسي</button></div>
+  <div id="addrBox"><label for="cAddr">المدينة والعنوان</label><input id="cAddr" autocomplete="street-address" maxlength="200"></div>
+  <label for="cNote">ملاحظة (اختياري)</label><textarea id="cNote" rows="2" maxlength="300"></textarea>
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn-ghost" id="back" type="button">رجوع</button><button class="btn-ok" id="send" type="button">تأكيد الطلب</button></div>
+</div></div>
+
+<div class="sheet hide" id="sent"><div style="text-align:center">
+  <h2>وصلنا طلبك، شكراً لك</h2>
+  <p class="note" style="margin:0">رقم طلبك</p>
+  <div class="big" id="sentId"></div>
+  <p>سنتواصل معك قريباً لتأكيد الطلب ومصاريف التوصيل.</p>
+  <div class="row"><button class="btn-ghost" id="newOrder" type="button">طلب جديد</button></div>
+</div></div>
+</div>
+
+<!-- ================= لوحة التاجر ================= -->
+<style>
+.tabs .dot{display:inline-block;min-width:22px;height:22px;border-radius:99px;background:var(--gold);color:#1b1404;font-size:13px;line-height:22px;margin-inline-start:6px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats div{background:var(--soft);border-radius:12px;padding:10px;text-align:center;font-size:14px}.stats b{display:block;font-size:24px}
+.card.fresh{border-color:var(--gold);box-shadow:0 0 0 2px rgb(217 165 33/.25)}
+.card h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font-size:13px;padding:2px 10px;border-radius:99px}
+.t-new{background:#fde8b0;color:#6b4c00}.t-ready{background:#d7ecff;color:#0b4c86}.t-done{background:#d9f2df;color:#145c2a}.t-off{background:#f4d6d6;color:#7a1f1f}
+.lines{margin:8px 0;font-size:15px}.lines div,.sum div{display:flex;justify-content:space-between;gap:8px}
+.sum{border-top:1px dashed var(--line);padding-top:6px;font-size:15px}.sum .tot{font-size:18px;font-weight:800;color:var(--acc)}
+.fee{display:flex;gap:6px;align-items:center;margin:8px 0;background:var(--soft);border-radius:12px;padding:8px}
+.fee span{flex:none;font-weight:600;font-size:14px}.fee input{width:auto;flex:1;background:var(--bg);padding:8px}
+.fee button{flex:none;background:var(--olive);color:#fff;min-height:40px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acts>*{flex:1 1 30%;min-height:42px;font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-weight:600;padding:0 8px}
+.acts .wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.prep div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:17px}
+.prep svg{width:36px;height:36px;flex:none}.prep span{flex:1}
+.pe{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.pe .pv svg{width:52px;height:52px}
+.pe .g{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.pe .g input,.pe .g select{padding:8px}
+.pe .chk{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-weight:400;font-size:14px}.pe .chk input{width:auto}
+@media(max-width:520px){.pe .g{grid-template-columns:1fr 1fr}.pe .g .nm{grid-column:1/-1}}
+#qrBox{background:#fff;padding:18px;border-radius:16px;display:grid;justify-items:center;gap:4px;color:#1b2414;text-align:center;max-width:340px;margin:0 auto;border:1px solid var(--line)}
+#qrBox svg{width:100%;height:auto}#qrBox h3{margin:0;font-size:22px}
+.lnk{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;margin:4px 0}
+.lnk code{flex:1;overflow-wrap:anywhere;direction:ltr;text-align:left}
+.lnk button{min-height:34px;font-size:13px;padding:0 10px;background:var(--bg);border:1px solid var(--line)}
+</style>
+<div id="adminView" class="hide">
+<header class="bar-head" style="padding:14px 0"><div class="wrap"><h1 style="font-size:22px;margin:0" id="adminTitle">لوحة التاجر</h1><button id="logout" class="hide" type="button">خروج</button></div></header>
+<main class="wrap" style="padding-bottom:40px">
+  <div id="lock" style="max-width:360px;margin:30px auto">
+    <div id="slugBox"><label for="mSlug">معرّف المحل</label><input id="mSlug" dir="ltr" autocapitalize="off" autocomplete="username" placeholder="zitoun-baladi"></div>
+    <label for="pin">الرمز السري</label><input id="pin" type="password" autocomplete="current-password">
+    <div class="err" id="pinErr"></div>
+    <button class="btn-gold" id="unlock" type="button" style="width:100%">دخول</button>
+  </div>
+  <div id="panel" class="hide">
+    <div class="tabs" id="tabs">
+      <button data-t="orders" class="on">الطلبات<span class="dot hide" id="newDot"></span></button>
+      <button data-t="prep">ما يجب تحضيره</button>
+      <button data-t="prods">منتجاتي</button>
+      <button data-t="qr">كود QR</button>
+      <button data-t="set">الإعدادات</button>
+    </div>
+    <section id="t-orders">
+      <div class="stats" id="stats"></div>
+      <div class="seg" style="margin-bottom:10px" id="filter">
+        <button class="on" data-f="active">الجارية</button><button data-f="new">جديد</button><button data-f="ready">جاهز</button><button data-f="done">سُلّم</button>
+      </div>
+      <p class="note" id="sync"></p>
+      <div id="orders"></div>
+    </section>
+    <section id="t-prep" class="hide">
+      <p class="note">مجموع الكميات في الطلبات التي لم تُسلَّم بعد:</p>
+      <div class="prep" id="prep"></div>
+    </section>
+    <section id="t-prods" class="hide">
+      <p class="note">اترك الثمن فارغاً إذا كان يُحدَّد عند التأكيد. ألغِ «متوفر» لإخفاء منتج نفد دون حذفه.</p>
+      <div id="prods"></div>
+      <div class="err" id="prodErr"></div>
+      <button class="btn-gold" id="addProd" type="button" style="width:100%">+ إضافة منتج</button>    </section>
+    <section id="t-qr" class="hide">
+      <p class="note">اطبع هذا الكود وضعه في المحل أو على البطاقة. يفتح صفحة الطلب الخاصة بمحلك.</p>
+      <div id="qrBox"><h3 id="qrName"></h3><div id="qr" style="width:100%"></div><b>امسح الكود لتطلب</b><small dir="ltr" id="qrUrl" style="font-size:11px;word-break:break-all;color:#5b6650"></small></div>
+      <p class="note" style="text-align:center">لحفظ الصورة: خذ لقطة شاشة أو اضغط على الكود مطولاً.</p>
+    </section>
+    <section id="t-set" class="hide">
+      <h3>معلومات المحل</h3>
+      <label for="sName">اسم المحل</label><input id="sName" maxlength="60">
+      <label for="sTag">جملة تعريفية (تظهر تحت الاسم)</label><input id="sTag" maxlength="120">
+      <label for="sPhone">رقم الهاتف</label><input id="sPhone" maxlength="25" dir="ltr" style="text-align:right">
+      <div class="okm" id="setMsg"></div>
+      <button class="btn-ok" id="saveShop" type="button">حفظ</button>
+      <h3 style="margin-top:28px">تغيير الرمز السري</h3>
+      <label for="newPin">الرمز الجديد (6 أحرف أو أرقام على الأقل)</label><input id="newPin" type="password" autocomplete="new-password">
+      <div class="err" id="newPinMsg"></div>
+      <button class="btn-ghost" id="savePin" type="button">حفظ الرمز</button>
+    </section>
+  </div>
+</main>
+</div>
+
+<!-- ================= لوحة المدير العام ================= -->
+<div id="superView" class="hide">
+<header class="bar-head" style="padding:14px 0"><div class="wrap"><h1 style="font-size:22px;margin:0">إدارة المنصة</h1><button id="sLogout" class="hide" type="button">خروج</button></div></header>
+<main class="wrap" style="padding-bottom:40px">
+  <div id="sLock" style="max-width:360px;margin:30px auto">
+    <label for="sPin">رمز المدير</label><input id="sPin" type="password" autocomplete="current-password">
+    <div class="err" id="sPinErr"></div>
+    <button class="btn-gold" id="sUnlock" type="button" style="width:100%">دخول</button>
+  </div>
+  <div id="sPanel" class="hide">
+    <div class="stats" id="sStats" style="margin-top:14px"></div>
+    <div class="card" style="background:var(--soft)">
+      <h3 style="margin:0">إضافة تاجر جديد</h3>
+      <label for="nName">اسم المحل</label><input id="nName" maxlength="60" placeholder="مثال: عسل سوس الحر">
+      <label for="nSlug">معرّف الرابط (حروف لاتينية صغيرة وأرقام و-)</label><input id="nSlug" dir="ltr" autocapitalize="off" placeholder="asal-souss">
+      <label for="nPhone">هاتف التاجر (واتساب)</label><input id="nPhone" dir="ltr" style="text-align:right" placeholder="06XXXXXXXX">
+      <label for="nPin">الرمز الأول للتاجر</label>
+      <div style="display:flex;gap:6px"><input id="nPin" dir="ltr"><button class="btn-ghost" id="genPin" type="button" style="flex:none">توليد</button></div>
+      <div class="err" id="nErr"></div>
+      <button class="btn-ok" id="createShop" type="button" style="width:100%">إنشاء الحساب</button>
+      <div id="created"></div>
+    </div>
+    <h3>التجار</h3>
+    <div id="shops"></div>
+    <h3 style="margin-top:28px">تغيير رمز المدير</h3>
+    <label for="sNewPin">الرمز الجديد (8 أحرف أو أرقام على الأقل)</label><input id="sNewPin" type="password" autocomplete="new-password">
+    <div class="err" id="sNewPinMsg"></div>
+    <button class="btn-ghost" id="sSavePin" type="button">حفظ الرمز</button>
+  </div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+/* ================= الإعدادات ================= */
+const CFG = {
+  supabaseUrl: "https://xhnqkntrwvyitbezfgfq.supabase.co",
+  supabaseKey: "sb_publishable_gjOaLkCNFwYbtehZj3jUgQ_q8VILIgq"   // المفتاح العام (آمن للنشر)
+};
+/* ============================================= */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (Math.round(Number(n)*100)/100).toLocaleString("en-US",{maximumFractionDigits:2});
+const intl = p => "212" + String(p).replace(/\D/g,"").replace(/^00/,"").replace(/^212/,"").replace(/^0/,"");
+const ses = {get(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}}, set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}, del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k)) ?? d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE = location.origin + location.pathname;
+const shopUrl = slug => BASE + "?m=" + encodeURIComponent(slug);
+const params = new URLSearchParams(location.search);
+const SLUG = (params.get("m") || "").toLowerCase().trim();
+const copy = async (t, b) => { try { await navigator.clipboard.writeText(t); if(b){ const o=b.textContent; b.textContent="تم النسخ ✓"; setTimeout(()=>b.textContent=o,1500);} } catch(e){} };
+
+async function rpc(fn, args){
+  const h = {"apikey":CFG.supabaseKey, "Content-Type":"application/json"};
+  if (CFG.supabaseKey.startsWith("eyJ")) h.Authorization = "Bearer " + CFG.supabaseKey;
+  const r = await fetch(CFG.supabaseUrl.replace(/\/+$/,"") + "/rest/v1/rpc/" + fn, {method:"POST", headers:h, body:JSON.stringify(args||{})});
+  if (!r.ok) throw new Error("http " + r.status);
+  return r.json();
+}
+const LOCKED = "محاولات كثيرة خاطئة. أعد المحاولة بعد 15 دقيقة.";
+
+/* ---------------- الأيقونات ---------------- */
+const leaf = (x,y,r,c="#6b8e3a") => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0c4-5 12-6 16-2-4 5-12 6-16 2z" fill="${c}"/>`;
+const jar = (body, lid, inner) => `
+  <rect x="19" y="7" width="26" height="8" rx="2.5" fill="${lid}"/>
+  <rect x="17" y="13" width="30" height="4" rx="2" fill="${lid}" opacity=".85"/>
+  <path d="M19 18h26c3 0 5 3 5 6v28c0 5-4 8-8 8H22c-4 0-8-3-8-8V24c0-3 2-6 5-6z" fill="${body}"/>
+  ${inner}
+  <rect x="18" y="23" width="3" height="26" rx="1.5" fill="#fff" opacity=".35"/>`;
+const honey = (c, emblem) => `<svg viewBox="0 0 64 64" aria-hidden="true">${jar(c, "#6b4218",
+  `<path d="M24 17c0 3 1.5 5 1.5 7s-3 2-3-.5V17zM38 17c0 2 1 3.5 1 5s-2.4 1.6-2.4-.2V17z" fill="${c}"/>
+   <circle cx="32" cy="40" r="11" fill="#fffaf0" stroke="#e7d6b2"/>${emblem}`)}</svg>`;
+let clipN = 0;
+const ICONS = {
+  oil: () => { const id = "cpOil" + (++clipN); return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="${id}"><path d="M27 15h10v6c7 3 11 9 11 16v17c0 4-3 6-6 6H22c-3 0-6-2-6-6V37c0-7 4-13 11-16z"/></clipPath></defs>
+    <rect x="27.5" y="5" width="9" height="8" rx="2" fill="#8a5a2b"/><rect x="26" y="12" width="12" height="4" rx="1.5" fill="#b7c49b"/>
+    <path d="M27 15h10v6c7 3 11 9 11 16v17c0 4-3 6-6 6H22c-3 0-6-2-6-6V37c0-7 4-13 11-16z" fill="#eef3df" stroke="#9fb37a" stroke-width="1.5"/>
+    <g clip-path="url(#${id})"><rect x="10" y="31" width="44" height="32" fill="#d9a521"/><path d="M10 31c8 3 14-3 22 0s14 3 22 0v3H10z" fill="#f0c43f"/></g>
+    <ellipse cx="32" cy="45" rx="7.5" ry="5.5" fill="#556b1e"/><ellipse cx="30" cy="43.5" rx="2" ry="1.2" fill="#fff" opacity=".45"/>${leaf(37,42,-30,"#3f5a1a")}
+    <rect x="19" y="34" width="2.5" height="20" rx="1.2" fill="#fff" opacity=".4"/></svg>`; },
+  black: () => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 14c14 0 28 4 44 18" stroke="#6b5a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    ${leaf(16,15,-20)}${leaf(30,20,15)}${leaf(42,26,-5,"#7fa047")}
+    <ellipse cx="22" cy="40" rx="10" ry="13" fill="#2c2431" transform="rotate(-15 22 40)"/><ellipse cx="42" cy="44" rx="10" ry="13" fill="#3a2e3f" transform="rotate(12 42 44)"/>
+    <ellipse cx="32" cy="30" rx="8" ry="10.5" fill="#241d29"/>
+    <ellipse cx="19" cy="35" rx="2.5" ry="4" fill="#fff" opacity=".25" transform="rotate(-15 19 35)"/><ellipse cx="39" cy="39" rx="2.5" ry="4" fill="#fff" opacity=".22"/><ellipse cx="30" cy="26" rx="2" ry="3" fill="#fff" opacity=".25"/></svg>`,
+  green: () => `<svg viewBox="0 0 64 64" aria-hidden="true">${jar("#e6eed6", "#3d5a1f",
+    `<path d="M16 30h32v22c0 4-3 6-6 6H22c-3 0-6-2-6-6z" fill="#c9d98f" opacity=".7"/>
+     <ellipse cx="24" cy="48" rx="6" ry="7.5" fill="#7a9a2e"/><ellipse cx="38" cy="49" rx="6" ry="7.5" fill="#86a535"/><ellipse cx="31" cy="37" rx="6" ry="7.5" fill="#6f8f27"/>
+     <ellipse cx="22.5" cy="45.5" rx="1.6" ry="2.4" fill="#fff" opacity=".45"/><ellipse cx="36.5" cy="46.5" rx="1.6" ry="2.4" fill="#fff" opacity=".45"/><ellipse cx="29.5" cy="34.5" rx="1.6" ry="2.4" fill="#fff" opacity=".45"/>`)}</svg>`,
+  crack: () => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50c12-24 30-36 46-38" stroke="#6b5a3a" stroke-width="2" fill="none" stroke-linecap="round"/>${leaf(38,16,-25)}${leaf(46,13,20,"#7fa047")}
+    <ellipse cx="24" cy="38" rx="11" ry="14" fill="#7a9a2e" transform="rotate(-20 24 38)"/><ellipse cx="43" cy="42" rx="10" ry="13" fill="#8aaa37" transform="rotate(15 43 42)"/>
+    <path d="M17 31c3 5 6 9 12 13" stroke="#3d4f15" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M40 33c1 5 3 10 7 13" stroke="#3d4f15" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="20" cy="35" rx="2" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-20 20 35)"/></svg>`,
+  "honey-lemon": () => honey("#f2b51e", `<circle cx="32" cy="40" r="7.5" fill="#f5d33a"/><circle cx="32" cy="40" r="6" fill="#fbe98a"/>
+    <g stroke="#f5d33a" stroke-width="1.3">${[0,60,120].map(a=>`<line x1="32" y1="34" x2="32" y2="46" transform="rotate(${a} 32 40)"/>`).join("")}</g>`),
+  "honey-euc": () => honey("#d18f17", `<path d="M32 49V31" stroke="#5d7f74" stroke-width="1.4"/>
+    ${[[36,45,-35,"#6f9c8f"],[28,41,35,"#7fb0a2"],[36,37,-35,"#7fb0a2"],[28,34,35,"#6f9c8f"]].map(([x,y,r,c])=>`<ellipse cx="${x}" cy="${y}" rx="4.2" ry="2" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join("")}`),
+  "honey-herb": () => honey("#b8701a", `<path d="M32 50c0-6 0-12 0-19" stroke="#4f6e2a" stroke-width="1.4"/>
+    ${[[32,46,-150],[32,46,-30],[32,41,-150],[32,41,-30],[32,36,-140],[32,36,-40]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="1.6" fill="#5f8a3a" transform="rotate(${r} ${x} ${y}) translate(3 0)"/>`).join("")}
+    <circle cx="32" cy="30.5" r="2" fill="#a77bc4"/>`),
+  "honey-dag": () => honey("#7a3f0e", `<path d="M30 50V33a2 2 0 0 1 4 0v17z" fill="#4f7d3a"/><path d="M30 44h-3a2 2 0 0 1-2-2v-4a1.6 1.6 0 0 1 3.2 0v2.6H30zM34 41h3v-3a1.6 1.6 0 0 1 3.2 0v4a2 2 0 0 1-2 2H34z" fill="#5c8f44"/>
+    <circle cx="32" cy="32" r="1.3" fill="#f2c230"/><circle cx="26.6" cy="36.6" r="1" fill="#f2c230"/><circle cx="38.6" cy="36.6" r="1" fill="#f2c230"/>`),
+  honey: () => honey("#e3a21c", `<path d="M32 33l6 3.5v7L32 47l-6-3.5v-7z" fill="#f2c230" stroke="#c98d12" stroke-width="1.2"/>`),
+  amlou: () => `<svg viewBox="0 0 64 64" aria-hidden="true">${jar("#a9672e", "#5e3812", `<circle cx="32" cy="40" r="11" fill="#fffaf0" stroke="#e7d6b2"/>
+    <ellipse cx="29" cy="41" rx="4" ry="6" fill="#c98b4a" transform="rotate(-20 29 41)"/><ellipse cx="35.5" cy="39" rx="4" ry="6" fill="#b07436" transform="rotate(20 35.5 39)"/>`)}</svg>`,
+  jar: () => `<svg viewBox="0 0 64 64" aria-hidden="true">${jar("#e9e2cf", "#8a6a3a", `<rect x="20" y="32" width="24" height="16" rx="3" fill="#fff" stroke="#d6cbb0"/><path d="M24 38h16M24 42h11" stroke="#b9ab88" stroke-width="2" stroke-linecap="round"/>`)}</svg>`,
+  bottle: () => `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="27" y="5" width="10" height="8" rx="2" fill="#3d5a1f"/><path d="M27 13h10v7c6 3 9 7 9 13v21c0 4-3 6-6 6H24c-3 0-6-2-6-6V33c0-6 3-10 9-13z" fill="#cfe0c0" stroke="#8fae78" stroke-width="1.5"/>
+    <rect x="20" y="34" width="24" height="14" rx="2" fill="#fff" stroke="#d6dccb"/><path d="M24 39h16M24 43h10" stroke="#9fb37a" stroke-width="2" stroke-linecap="round"/><rect x="21" y="24" width="2.5" height="8" rx="1.2" fill="#fff" opacity=".6"/></svg>`,
+  bag: () => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22h36l-3 34c0 2-2 4-4 4H21c-2 0-4-2-4-4z" fill="#c9a26b"/><path d="M14 22h36l-1 6H15z" fill="#b08953"/>
+    <path d="M24 22v-4a8 8 0 0 1 16 0v4" fill="none" stroke="#7a5a2e" stroke-width="3" stroke-linecap="round"/><rect x="24" y="34" width="16" height="12" rx="2" fill="#f3e6cf"/></svg>`,
+  box: () => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l22 10v28L32 56 10 46V18z" fill="#d7b98a"/><path d="M32 30L10 18l22-10 22 10z" fill="#e8d2a8"/><path d="M32 30v26L54 46V18z" fill="#c4a273"/>
+    <path d="M21 13l22 11v8" fill="none" stroke="#a5855a" stroke-width="2.5"/></svg>`
+};
+const ICON_NAMES = {oil:"زيت",black:"زيتون أسود",green:"زيتون أخضر",crack:"زيتون مشقوق",honey:"عسل","honey-lemon":"عسل الليمون","honey-euc":"عسل الكاليبتوس","honey-herb":"عسل الأعشاب","honey-dag":"عسل الدغموس",amlou:"أملو / معجون",jar:"برطمان",bottle:"قنينة",bag:"كيس",box:"علبة / منتج عام"};
+const iconOf = p => (ICONS[p && p.icon] || ICONS.box)();
+
+/* ================= التوجيه ================= */
+function route(){
+  const h = location.hash;
+  const view = h === "#super" ? "super" : h === "#admin" ? "admin" : SLUG ? "shop" : "home";
+  for (const v of ["home","shop","admin","super"]) $(v+"View").classList.toggle("hide", v!==view);
+  if (view !== "shop"){ $("checkout").classList.add("hide"); $("sent").classList.add("hide"); }
+  if (view === "shop") bootShop();
+  if (view === "admin") bootAdmin();
+  if (view === "super") bootSuper();
+}
+window.addEventListener("hashchange", route);
+
+/* ================= واجهة الزبون ================= */
+let PRODUCTS = [], mode = "توصيل", shopBooted = false;
+const cart = {};
+async function bootShop(){
+  if (shopBooted) return; shopBooted = true;
+  let r;
+  try { r = await rpc("tb_get_shop", {p_slug:SLUG}); }
+  catch(e){ $("list").innerHTML = `<p class="err">تعذّر تحميل الصفحة. تحقق من الإنترنت ثم أعد التحميل.</p>`; shopBooted = false; return; }
+  if (!r.ok){ $("shopName").textContent = "المحل غير موجود"; $("list").innerHTML = `<p class="note">تأكد من الرابط أو من كود QR.</p>`; $("cartBar").classList.add("hide"); return; }
+  $("shopName").textContent = r.shop.name; $("shopTag").textContent = r.shop.tagline || "اختر منتجاتك والكمية، ثم أرسل طلبك بضغطة واحدة.";
+  document.title = r.shop.name + " · طلبات";
+  PRODUCTS = r.products;
+  $("list").innerHTML = PRODUCTS.map((p,i) => `
+    <div class="item" id="it-${i}">
+      <div class="ico">${iconOf(p)}</div>
+      <div><h3>${esc(p.name)}</h3><small>${p.price!=null ? `<span class="price">${fmt(p.price)} درهم</span> / ${esc(p.unit)}` : `الثمن عند التأكيد · ${esc(p.unit)}`}</small></div>
+      <div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="نقص">−</button><b id="q-${i}">0</b><button type="button" class="plus" data-i="${i}" data-d="1" aria-label="زيادة">+</button></div>
+    </div>`).join("") || `<p class="note">لا توجد منتجات متوفرة حالياً.</p>`;
+  refresh();
+}
+function totals(){
+  let sum = 0, unpriced = false, count = 0;
+  PRODUCTS.forEach((p,i) => { const q = cart[i]||0; if(!q) return; count++; if(p.price==null) unpriced = true; else sum += q*p.price; });
+  return {sum, unpriced, count};
+}
+function refresh(){
+  PRODUCTS.forEach((p,i) => { const q = cart[i]||0; $("q-"+i).textContent = fmt(q); $("it-"+i).classList.toggle("on", q>0); });
+  const t = totals();
+  $("total").textContent = fmt(t.sum) + " درهم" + (t.unpriced ? " +" : "");
+  $("goCheckout").disabled = !t.count;
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if(!b) return;
+  const i = Number(b.dataset.i), p = PRODUCTS[i];
+  cart[i] = Math.min(500, Math.max(0, (cart[i]||0) + Number(p.step||1)*Number(b.dataset.d)));
+  refresh();
+});
+$("goCheckout").onclick = () => {
+  const t = totals();
+  $("recap").innerHTML = PRODUCTS.map((p,i) => cart[i] ? `<div><span>${esc(p.name)} × ${fmt(cart[i])} ${esc(p.unit)}</span><span>${p.price!=null ? fmt(cart[i]*p.price)+" درهم" : "عند التأكيد"}</span></div>` : "").join("") +
+    `<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><b>المجموع</b><b>${fmt(t.sum)} درهم${t.unpriced?" +":""}</b></div>
+     <div class="note">مصاريف التوصيل تُضاف عند تأكيد الطلب.</div>`;
+  const saved = store.get("cust",{});
+  $("cName").value ||= saved.name||""; $("cPhone").value ||= saved.phone||""; $("cAddr").value ||= saved.addr||"";
+  $("err").textContent = ""; $("checkout").classList.remove("hide");
+};
+$("back").onclick = () => $("checkout").classList.add("hide");
+$("mode").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  mode = b.dataset.m;
+  for (const x of $("mode").children) x.classList.toggle("on", x===b);
+  $("addrBox").classList.toggle("hide", mode!=="توصيل");
+};
+const ERR = {name:"اكتب اسمك من فضلك", phone:"اكتب رقم هاتف صحيح", items:"اختر منتجاً واحداً على الأقل", busy:"ضغط كبير الآن، أعد المحاولة بعد دقيقة", shop:"هذا المحل غير متاح حالياً"};
+$("send").onclick = async () => {
+  const name = $("cName").value.trim(), phone = $("cPhone").value.trim(), addr = $("cAddr").value.trim(), note = $("cNote").value.trim();
+  if(name.length < 2) return $("err").textContent = ERR.name;
+  if(phone.replace(/\D/g,"").length < 9) return $("err").textContent = ERR.phone;
+  if(mode==="توصيل" && !addr) return $("err").textContent = "اكتب المدينة والعنوان للتوصيل";
+  store.set("cust",{name,phone,addr});
+  $("send").disabled = true; $("send").textContent = "جارٍ الإرسال…"; $("err").textContent = "";
+  try {
+    const r = await rpc("tb_place_order", {p_slug:SLUG, p_name:name, p_phone:phone, p_mode:mode, p_address:mode==="توصيل"?addr:"", p_note:note,
+      p_items: PRODUCTS.map((p,i) => cart[i] ? {id:p.id, q:cart[i]} : null).filter(Boolean)});
+    if(!r.ok) throw new Error(ERR[r.error] || "تعذّر إرسال الطلب");
+    $("sentId").textContent = "#" + r.code;
+    $("checkout").classList.add("hide"); $("sent").classList.remove("hide");
+  } catch(e){
+    $("err").textContent = e.message.startsWith("http") || e.name==="TypeError" ? "تعذّر الإرسال، تحقق من الإنترنت وأعد المحاولة" : e.message;
+  } finally { $("send").disabled = false; $("send").textContent = "تأكيد الطلب"; }
+};
+$("newOrder").onclick = () => { for(const k in cart) delete cart[k]; $("cNote").value = ""; $("sent").classList.add("hide"); refresh(); };
+
+/* ================= لوحة التاجر ================= */
+let M = {slug: ses.get("m_slug") || SLUG, pin: ses.get("m_pin")}, orders = [], products = [], shop = {}, filter = "active", timer = null, seen = null, adminBooted = false;
+const freshIds = new Set();
+const ST = {new:["جديد","t-new"], ready:["جاهز","t-ready"], done:["سُلّم","t-done"]};
+const total = o => Number(o.subtotal) + Number(o.delivery_fee||0);
+const m = (fn, extra) => rpc(fn, Object.assign({p_slug:M.slug, p_pin:M.pin}, extra||{}));
+
+function bootAdmin(){
+  if (adminBooted) return; adminBooted = true;
+  if (SLUG && SLUG !== M.slug){ M = {slug:SLUG, pin:""}; }
+  $("mSlug").value = M.slug || "";
+  $("slugBox").classList.toggle("hide", !!SLUG);
+  if (M.slug && M.pin) openPanel();
+}
+async function load(){
+  try {
+    const r = await m("tb_m_list");
+    if(!r.ok) return lock(r.error==="locked" ? LOCKED : "الرمز غير صحيح");
+    const fresh = seen ? r.orders.filter(o => !seen.has(o.id)) : [];
+    seen = new Set(r.orders.map(o => o.id));
+    if (fresh.length) beep();
+    fresh.forEach(o => freshIds.add(o.id));
+    orders = r.orders; products = r.products; shop = r.shop;
+    $("adminTitle").textContent = shop.name;
+    render();
+    $("sync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-MA",{hour:"2-digit",minute:"2-digit"}) + " · تتحدّث تلقائياً كل 20 ثانية";
+  } catch(e){ $("sync").textContent = "تعذّر الاتصال، ستُعاد المحاولة تلقائياً…"; }
+}
+function lock(msg){
+  clearInterval(timer); M.pin = ""; ses.del("m_pin");
+  $("panel").classList.add("hide"); $("lock").classList.remove("hide"); $("logout").classList.add("hide");
+  $("pinErr").textContent = msg || "";
+}
+$("unlock").onclick = async () => {
+  M.slug = (SLUG || $("mSlug").value).toLowerCase().trim(); M.pin = $("pin").value; $("pinErr").textContent = "";
+  if (!M.slug) return $("pinErr").textContent = "اكتب معرّف المحل";
+  try {
+    const r = await m("tb_m_list");
+    if(!r.ok) return lock(r.error==="locked" ? LOCKED : "المعرّف أو الرمز غير صحيح");
+    ses.set("m_slug", M.slug); ses.set("m_pin", M.pin);
+    openPanel();
+  } catch(e){ $("pinErr").textContent = "تعذّر الاتصال"; }
+};
+$("pin").addEventListener("keydown", e => { if(e.key==="Enter") $("unlock").click(); });
+$("logout").onclick = () => lock("");
+function openPanel(){
+  $("lock").classList.add("hide"); $("panel").classList.remove("hide"); $("logout").classList.remove("hide");
+  $("pin").value = ""; seen = null; prodsDirty = true; load();
+  clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000);
+}
+let actx;
+function beep(){
+  try { actx ||= new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.15, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+.5);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+.5); } catch(e){}
+}
+function custMsg(o){
+  return [`مرحباً ${o.name}،`, `طلبك رقم #${o.code} من ${shop.name}:`,
+    ...o.items.map(i => `• ${i.name} × ${fmt(i.q)} ${i.unit}${i.price!=null ? " = "+fmt(i.q*i.price)+" درهم" : ""}`),
+    `ثمن المنتجات: ${fmt(o.subtotal)} درهم${o.has_unpriced ? " + منتجات يُحدَّد ثمنها" : ""}`,
+    o.mode==="توصيل" ? `مصاريف التوصيل: ${fmt(o.delivery_fee||0)} درهم` : `الاستلام: من عندنا`,
+    `المجموع: ${fmt(total(o))} درهم`, `شكراً لثقتكم.`].join("\n");
+}
+let prodsDirty = true;
+function render(){
+  const today = new Date().toDateString();
+  const nNew = orders.filter(o => o.status==="new").length;
+  const todays = orders.filter(o => new Date(o.created_at).toDateString()===today);
+  $("stats").innerHTML = `<div><b>${nNew}</b>جديد</div><div><b>${orders.filter(o=>o.status==="ready").length}</b>جاهز</div><div><b>${fmt(todays.reduce((s,o)=>s+total(o),0))}</b>درهم اليوم</div>`;
+  $("newDot").textContent = nNew; $("newDot").classList.toggle("hide", !nNew);
+  document.title = (nNew ? `(${nNew}) ` : "") + (shop.name || "لوحة التاجر");
+  const list = orders.filter(o => filter==="active" ? o.status!=="done" : o.status===filter);
+  $("orders").innerHTML = list.length ? list.map(o => {
+    const id = Number(o.id);
+    return `<div class="card${freshIds.has(o.id) && o.status==="new" ? " fresh" : ""}">
+      <h3><span>#${esc(o.code)} · ${esc(o.name)}</span><span class="tag ${ST[o.status][1]}">${ST[o.status][0]}</span></h3>
+      <div class="note">${new Date(o.created_at).toLocaleString("ar-MA",{dateStyle:"short",timeStyle:"short"})} · <span dir="ltr">${esc(o.phone)}</span> · ${o.mode==="توصيل" ? "توصيل: "+esc(o.address) : "يستلم بنفسه"}</div>
+      <div class="lines">${o.items.map(i => `<div><span>${esc(i.name)} × ${fmt(i.q)} ${esc(i.unit)}</span><span>${i.price!=null ? fmt(i.q*i.price)+" درهم" : "عند التأكيد"}</span></div>`).join("")}</div>
+      ${o.note ? `<div class="note">ملاحظة: ${esc(o.note)}</div>` : ""}
+      ${o.mode==="توصيل" ? `<div class="fee"><span>مصاريف التوصيل</span><input type="number" min="0" step="1" inputmode="decimal" id="fee-${id}" value="${Number(o.delivery_fee)||""}" placeholder="0"><span>درهم</span><button type="button" data-a="fee" data-id="${id}">حفظ</button></div>` : ""}
+      <div class="sum"><div><span>ثمن المنتجات</span><span>${fmt(o.subtotal)} درهم${o.has_unpriced?" +":""}</span></div>
+        ${o.mode==="توصيل" ? `<div><span>التوصيل</span><span>${fmt(o.delivery_fee||0)} درهم</span></div>` : ""}
+        <div class="tot"><span>المجموع</span><span>${fmt(total(o))} درهم</span></div></div>
+      <div class="acts">
+        <a class="wa" href="https://wa.me/${intl(o.phone)}?text=${encodeURIComponent(custMsg(o))}" target="_blank" rel="noopener">إرسال المجموع للزبون</a>
+        ${o.status==="new" ? `<button type="button" data-a="ready" data-id="${id}">تم التحضير</button>` : ""}
+        ${o.status!=="done" ? `<button type="button" data-a="done" data-id="${id}">تم التسليم</button>` : `<button type="button" data-a="new" data-id="${id}">إرجاع</button>`}
+        <button type="button" data-a="del" data-id="${id}">حذف</button>
+      </div></div>`;
+  }).join("") : `<p class="note">لا توجد طلبات هنا. ستظهر الطلبات الجديدة تلقائياً عند وصولها.</p>`;
+
+  const sums = {};
+  for (const o of orders.filter(o => o.status!=="done")) for (const i of o.items){ const k = i.name+"|"+i.unit; sums[k] ||= {...i, q:0}; sums[k].q += Number(i.q); }
+  const rows = Object.values(sums);
+  $("prep").innerHTML = rows.length ? rows.map(i => `<div>${iconOf(products.find(p=>p.id===i.id))}<span>${esc(i.name)}</span><b>${fmt(i.q)} ${esc(i.unit)}</b></div>`).join("") : `<p class="note">لا شيء للتحضير حالياً.</p>`;
+
+  if (prodsDirty){ prodsDirty = false; renderProds(); }
+  $("sName").value ||= shop.name || ""; $("sTag").value ||= shop.tagline || ""; $("sPhone").value ||= shop.phone || "";
+}
+const UNITS = ["كلغ","نصف كلغ","لتر","نصف لتر","5 لتر","قنينة","برطمان","علبة","كيس","وحدة"];
+const unitOpts = u => UNITS.map(x => `<option value="${x}"${x===u?" selected":""}>${x}</option>`).join("") + `<option value="__other"${UNITS.includes(u)?"":" selected"}>وحدة أخرى…</option>`;
+const unitOf = k => $("pu-"+k).value === "__other" ? $("po-"+k).value.trim() : $("pu-"+k).value;
+const iconOpts = sel => Object.entries(ICON_NAMES).map(([k,v]) => `<option value="${k}"${k===sel?" selected":""}>${v}</option>`).join("");
+function prodRow(p, idx){
+  const k = p.id || ("new" + idx);
+  return `<div class="card pe" data-k="${esc(k)}" data-id="${esc(p.id||"")}">
+    <div class="pv" id="pv-${esc(k)}">${iconOf(p)}</div>
+    <div>
+      <div class="g">
+        <input class="nm" id="pn-${esc(k)}" value="${esc(p.name||"")}" placeholder="اسم المنتج" maxlength="60" aria-label="اسم المنتج">
+        <select id="pu-${esc(k)}" aria-label="الوحدة">${unitOpts(p.unit||"كلغ")}</select>
+        <input id="pp-${esc(k)}" type="number" min="0" step="0.5" inputmode="decimal" value="${p.price ?? ""}" placeholder="الثمن بالدرهم" aria-label="الثمن بالدرهم">
+      </div>
+      <input id="po-${esc(k)}" class="${UNITS.includes(p.unit||"كلغ") ? "hide" : ""}" value="${UNITS.includes(p.unit||"كلغ") ? "" : esc(p.unit)}" placeholder="اكتب الوحدة (مثال: 250 غ، صندوق…)" maxlength="20" style="margin-top:6px;padding:8px" aria-label="وحدة أخرى">
+      <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">
+        <select id="pi-${esc(k)}" style="flex:1 1 140px;padding:8px" aria-label="الأيقونة">${iconOpts(p.icon||"box")}</select>
+        <label class="chk"><input type="checkbox" id="pa-${esc(k)}" ${p.active!==false?"checked":""}> متوفر</label>
+        <button type="button" class="btn-ok" data-s="${esc(k)}" style="min-height:40px">حفظ</button>
+        <button type="button" class="btn-ghost" data-x="${esc(k)}" style="min-height:40px">حذف</button>
+      </div>
+    </div></div>`;
+}
+let newCount = 0;
+function renderProds(){
+  $("prods").innerHTML = products.map((p,i) => prodRow(p,i)).join("") || `<p class="note" id="noProds">لا توجد منتجات بعد. اضغط «إضافة منتج».</p>`;
+}
+$("addProd").onclick = () => {
+  $("noProds")?.remove();
+  $("prods").insertAdjacentHTML("beforeend", prodRow({icon:"box", unit:"كلغ"}, "x" + (++newCount)));
+  $("prods").lastElementChild.querySelector("input").focus();
+};
+$("prods").addEventListener("change", e => {
+  if (e.target.id?.startsWith("pi-")){ const k = e.target.id.slice(3); $("pv-"+k).innerHTML = iconOf({icon:e.target.value}); }
+  if (e.target.id?.startsWith("pu-")){ const k = e.target.id.slice(3), o = $("po-"+k); o.classList.toggle("hide", e.target.value !== "__other"); if (e.target.value === "__other") o.focus(); }
+});
+$("prods").onclick = async e => {
+  const s = e.target.closest("button[data-s]"), x = e.target.closest("button[data-x]");
+  if (s){
+    const k = s.dataset.s, card = s.closest(".pe"), id = card.dataset.id || null;
+    const raw = $("pp-"+k).value.trim(), price = raw==="" ? null : Number(raw);
+    if (price!==null && !(price>=0)) return $("prodErr").textContent = "ثمن غير صحيح";
+    if ($("pn-"+k).value.trim().length < 2) return $("prodErr").textContent = "اكتب اسم المنتج";
+    if (!unitOf(k)) return $("prodErr").textContent = "اكتب الوحدة";
+    s.disabled = true;
+    try {
+      const r = await m("tb_m_save_product", {p_id:id, p_name:$("pn-"+k).value, p_unit:unitOf(k), p_price:price, p_icon:$("pi-"+k).value, p_active:$("pa-"+k).checked, p_sort:[...$("prods").children].indexOf(card)});
+      if (!r.ok) throw new Error(r.error==="limit" ? "وصلت للحد الأقصى من المنتجات" : "تعذّر الحفظ");
+      card.dataset.id = r.id; s.textContent = "تم ✓"; $("prodErr").textContent = ""; setTimeout(() => s.textContent = "حفظ", 1500);
+      const rr = await m("tb_m_list"); if (rr.ok) products = rr.products;
+    } catch(err){ $("prodErr").textContent = err.message.startsWith("http") ? "تعذّر الاتصال" : err.message; }
+    finally { s.disabled = false; }
+  }
+  if (x){
+    const card = x.closest(".pe"), id = card.dataset.id;
+    if (!x.dataset.sure){ x.dataset.sure = 1; x.textContent = "تأكيد؟"; return; }
+    if (!id){ card.remove(); return; }
+    x.disabled = true;
+    try { const r = await m("tb_m_delete_product", {p_id:id}); if(!r.ok) throw 0; card.remove(); products = products.filter(p => p.id!==id); }
+    catch(err){ x.disabled = false; $("prodErr").textContent = "تعذّر الحذف"; }
+  }
+};
+$("orders").onclick = async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const id = Number(b.dataset.id), a = b.dataset.a;
+  if (a==="del" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "تأكيد الحذف؟"; return; }
+  b.disabled = true;
+  try {
+    let r;
+    if (a==="del") r = await m("tb_m_delete_order", {p_id:id});
+    else if (a==="fee"){ const v = Number($("fee-"+id).value || 0); if(!(v>=0)){ b.disabled=false; return; } r = await m("tb_m_update_order", {p_id:id, p_status:null, p_fee:v}); }
+    else r = await m("tb_m_update_order", {p_id:id, p_status:a, p_fee:null});
+    if (!r.ok) throw 0;
+    freshIds.delete(id); await load();
+  } catch(err){ b.disabled = false; b.textContent = "خطأ، أعد"; }
+};
+$("saveShop").onclick = async () => {
+  try { const r = await m("tb_m_update_shop", {p_name:$("sName").value, p_tagline:$("sTag").value, p_phone:$("sPhone").value});
+    $("setMsg").textContent = r.ok ? "تم الحفظ ✓" : "اكتب اسماً صحيحاً"; if (r.ok) load(); }
+  catch(e){ $("setMsg").textContent = "تعذّر الاتصال"; }
+};
+$("savePin").onclick = async () => {
+  const nw = $("newPin").value;
+  try { const r = await m("tb_m_change_pin", {p_new:nw});
+    if(!r.ok) return $("newPinMsg").textContent = r.error==="short" ? "الرمز قصير، 6 أحرف أو أرقام على الأقل" : "تعذّر التغيير";
+    M.pin = nw; ses.set("m_pin", nw); $("newPin").value = ""; $("newPinMsg").textContent = ""; $("newPinMsg").insertAdjacentHTML("afterend",""); $("setMsg").textContent = "تم تغيير الرمز ✓";
+  } catch(e){ $("newPinMsg").textContent = "تعذّر الاتصال"; }
+};
+$("filter").onclick = e => { const b = e.target.closest("button"); if(!b) return; filter = b.dataset.f; for(const x of $("filter").children) x.classList.toggle("on", x===b); render(); };
+function showTab(t){
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t===t);
+  for (const s of ["orders","prep","prods","qr","set"]) $("t-"+s).classList.toggle("hide", s!==t);
+  if (t==="qr") drawQR($("qr"), shopUrl(M.slug), $("qrUrl"), $("qrName"));
+}
+$("tabs").onclick = e => { const b = e.target.closest("button"); if(b) showTab(b.dataset.t); };
+function drawQR(el, url, urlEl, nameEl){
+  if (urlEl) urlEl.textContent = url;
+  if (nameEl) nameEl.textContent = shop.name || "";
+  if (typeof qrcode !== "function"){ el.textContent = "تعذّر تحميل مولّد الكود، تأكد من الاتصال بالإنترنت."; return; }
+  const q = qrcode(0,"M"); q.addData(url); q.make();
+  el.innerHTML = q.createSvgTag({cellSize:8, margin:2, scalable:true});
+}
+
+/* ================= لوحة المدير العام ================= */
+let SP = ses.get("s_pin"), superBooted = false;
+const s = (fn, extra) => rpc(fn, Object.assign({p_pin:SP}, extra||{}));
+function bootSuper(){ if (superBooted) return; superBooted = true; if (SP) sOpen(); }
+async function sLoad(){
+  const r = await s("tb_s_list");
+  if (!r.ok){ sLock(r.error==="locked" ? LOCKED : "الرمز غير صحيح"); return false; }
+  const shops = r.shops;
+  $("sStats").innerHTML = `<div><b>${shops.length}</b>تاجر</div><div><b>${shops.filter(x=>x.active).length}</b>نشط</div><div><b>${shops.reduce((a,x)=>a+Number(x.orders_30d),0)}</b>طلب / 30 يوماً</div>`;
+  $("shops").innerHTML = shops.length ? shops.map(x => `<div class="card">
+    <h3><span>${esc(x.name)}</span><span class="tag ${x.active?"t-done":"t-off"}">${x.active?"نشط":"موقوف"}</span></h3>
+    <div class="note">${x.products} منتج · ${x.orders} طلب (${x.orders_30d} هذا الشهر)${x.last_order ? " · آخر طلب " + new Date(x.last_order).toLocaleDateString("ar-MA") : ""}${x.phone ? ` · <span dir="ltr">${esc(x.phone)}</span>` : ""}</div>
+    <div class="lnk"><span>الزبائن</span><code>${esc(shopUrl(x.slug))}</code><button type="button" data-c="${esc(shopUrl(x.slug))}">نسخ</button></div>
+    <div class="lnk"><span>اللوحة</span><code>${esc(shopUrl(x.slug))}#admin</code><button type="button" data-c="${esc(shopUrl(x.slug))}#admin">نسخ</button></div>
+    <div class="acts">
+      <button type="button" data-tg="${esc(x.id)}" data-v="${x.active?0:1}">${x.active?"إيقاف الحساب":"تفعيل الحساب"}</button>
+      <button type="button" data-rp="${esc(x.id)}" data-ph="${esc(x.phone)}" data-sl="${esc(x.slug)}" data-nm="${esc(x.name)}">رمز جديد للتاجر</button>
+    </div><div id="rp-${esc(x.id)}"></div></div>`).join("") : `<p class="note">لا يوجد تجار بعد.</p>`;
+  return true;
+}
+function sLock(msg){ SP = ""; ses.del("s_pin"); $("sPanel").classList.add("hide"); $("sLock").classList.remove("hide"); $("sLogout").classList.add("hide"); $("sPinErr").textContent = msg||""; }
+async function sOpen(){
+  try { if (await sLoad()){ $("sLock").classList.add("hide"); $("sPanel").classList.remove("hide"); $("sLogout").classList.remove("hide"); } }
+  catch(e){ $("sPinErr").textContent = "تعذّر الاتصال"; }
+}
+$("sUnlock").onclick = () => { SP = $("sPin").value; ses.set("s_pin", SP); $("sPin").value = ""; $("sPinErr").textContent = ""; sOpen(); };
+$("sPin").addEventListener("keydown", e => { if(e.key==="Enter") $("sUnlock").click(); });
+$("sLogout").onclick = () => sLock("");
+const genPin = () => { const a = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ", v = new Uint32Array(8); crypto.getRandomValues(v); return [...v].map(x => a[x % a.length]).join(""); };
+$("genPin").onclick = () => $("nPin").value = genPin();
+$("nName").addEventListener("input", () => { if (!$("nSlug").dataset.touched){ const t = $("nName").value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); $("nSlug").value = t; } });
+$("nSlug").addEventListener("input", () => $("nSlug").dataset.touched = 1);
+const welcome = (name, slug, pin) => [`مرحباً، تم إنشاء حساب محلك «${name}» على منصة طلبات.`, ``, `صفحة الطلب للزبائن (اطبع كودها من لوحتك):`, shopUrl(slug), ``, `لوحة محلك:`, shopUrl(slug)+"#admin", `الرمز السري: ${pin}`, ``, `من فضلك غيّر الرمز من «الإعدادات» بعد أول دخول، ثم أضف منتجاتك من «منتجاتي».`].join("\n");
+function showCreds(box, name, slug, pin, phone){
+  const msg = welcome(name, slug, pin);
+  box.innerHTML = `<div class="card" style="margin-top:10px;background:var(--bg)"><b>الحساب جاهز ✓</b>
+    <pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:8px 0">${esc(msg)}</pre>
+    <div class="acts"><button type="button" class="cp">نسخ الرسالة</button>${phone ? `<a class="wa" href="https://wa.me/${intl(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">إرسالها للتاجر على واتساب</a>` : ""}</div></div>`;
+  box.querySelector(".cp").onclick = e => copy(msg, e.target);
+}
+const SERR = {slug:"المعرّف: حروف لاتينية صغيرة وأرقام و- فقط (4 إلى 32)", taken:"هذا المعرّف مستعمل، اختر غيره", name:"اكتب اسم المحل", short:"الرمز قصير، 6 أحرف أو أرقام على الأقل"};
+$("createShop").onclick = async () => {
+  const name = $("nName").value.trim(), slug = $("nSlug").value.toLowerCase().trim(), phone = $("nPhone").value.trim(), pin = $("nPin").value || genPin();
+  $("nErr").textContent = ""; $("created").innerHTML = "";
+  try {
+    const r = await s("tb_s_create_shop", {p_slug:slug, p_name:name, p_phone:phone, p_shop_pin:pin});
+    if (!r.ok) return $("nErr").textContent = SERR[r.error] || (r.error==="pin"||r.error==="locked" ? "انتهت الجلسة، ادخل من جديد" : "تعذّر الإنشاء");
+    showCreds($("created"), name, slug, pin, phone);
+    for (const id of ["nName","nSlug","nPhone","nPin"]) $(id).value = ""; delete $("nSlug").dataset.touched;
+    sLoad();
+  } catch(e){ $("nErr").textContent = "تعذّر الاتصال"; }
+};
+$("shops").onclick = async e => {
+  const c = e.target.closest("button[data-c]"), tg = e.target.closest("button[data-tg]"), rp = e.target.closest("button[data-rp]");
+  if (c) copy(c.dataset.c, c);
+  if (tg){
+    if (tg.dataset.v==="0" && !tg.dataset.sure){ tg.dataset.sure = 1; tg.textContent = "تأكيد الإيقاف؟"; return; }
+    tg.disabled = true; try { await s("tb_s_update_shop", {p_id:tg.dataset.tg, p_active:tg.dataset.v==="1", p_new_pin:null}); } catch(err){} sLoad();
+  }
+  if (rp){
+    if (!rp.dataset.sure){ rp.dataset.sure = 1; rp.textContent = "تأكيد: إنشاء رمز جديد؟"; return; }
+    const pin = genPin(); rp.disabled = true;
+    try { const r = await s("tb_s_update_shop", {p_id:rp.dataset.rp, p_active:null, p_new_pin:pin}); if (!r.ok) throw 0;
+      showCreds($("rp-"+rp.dataset.rp), rp.dataset.nm, rp.dataset.sl, pin, rp.dataset.ph); rp.textContent = "تم ✓"; }
+    catch(err){ rp.disabled = false; rp.textContent = "خطأ، أعد"; }
+  }
+};
+$("sSavePin").onclick = async () => {
+  const nw = $("sNewPin").value;
+  try { const r = await s("tb_s_change_pin", {p_new:nw});
+    if(!r.ok) return $("sNewPinMsg").textContent = r.error==="short" ? "الرمز قصير، 8 أحرف أو أرقام على الأقل" : "تعذّر التغيير";
+    SP = nw; ses.set("s_pin", nw); $("sNewPin").value = ""; $("sNewPinMsg").textContent = ""; $("sNewPinMsg").className = "okm"; $("sNewPinMsg").textContent = "تم تغيير الرمز ✓";
+  } catch(e){ $("sNewPinMsg").textContent = "تعذّر الاتصال"; }
+};
+
+route();
+}
+</script>
+</body>
+</html>
