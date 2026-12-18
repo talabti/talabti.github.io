@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>طلباتي</title>
 <meta name="description" content="طلباتي: صفحة طلب وكود QR لمحلك، وطلبات زبائنك مرتبة في لوحة واحدة">
+<link rel="manifest" id="appManifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#24370f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلباتي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -501,6 +508,25 @@ function bootHome(){
   ].map(([t,d]) => `<div class="lp-f">${ok}<div><b>${t}</b><span>${d}</span></div></div>`).join("");
 }
 
+/* ================= أيقونة التطبيق على الهاتف ================= */
+// يفتح التطبيق المضاف إلى الشاشة الرئيسية على نفس الصفحة التي أُضيف منها (المحل أو لوحة التاجر)
+let mfUrl = "", mfAdmin = "";
+function setManifest(name){
+  try {
+    const abs = f => new URL(f, BASE).href;
+    const nm = (name || "طلباتي").slice(0, 40);
+    const mf = {name:nm, short_name:nm.slice(0, 24), description:"طلبات زبائنك مرتّبة في مكان واحد", lang:"ar", dir:"rtl",
+      id: location.search + location.hash || "/", start_url: location.href, scope: BASE, display:"standalone",
+      background_color:"#f6f3ea", theme_color:"#24370f",
+      icons:[{src:abs("icon-192.png"),sizes:"192x192",type:"image/png",purpose:"any"},
+             {src:abs("icon-512.png"),sizes:"512x512",type:"image/png",purpose:"any"},
+             {src:abs("icon-512.png"),sizes:"512x512",type:"image/png",purpose:"maskable"}]};
+    const u = URL.createObjectURL(new Blob([JSON.stringify(mf)], {type:"application/manifest+json"}));
+    $("appManifest").href = u; if (mfUrl) URL.revokeObjectURL(mfUrl); mfUrl = u;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = nm.slice(0, 24);
+  } catch(e){}
+}
+
 /* ================= الذيل ================= */
 (function(){
   const CONTACT_FT = "0706600479";
@@ -518,6 +544,7 @@ function route(){
   for (const v of ["home","shop","admin","super"]) $(v+"View").classList.toggle("hide", v!==view);
   document.body.className = "v-" + view;
   if (view !== "shop"){ $("checkout").classList.add("hide"); $("sent").classList.add("hide"); }
+  setManifest(view === "shop" ? shopTitle : view === "admin" ? (shop.name ? "لوحة " + shop.name : "لوحة محلي") : "طلباتي");
   if (view === "home") bootHome();
   if (view === "shop") bootShop();
   if (view === "admin") bootAdmin();
@@ -526,7 +553,7 @@ function route(){
 window.addEventListener("hashchange", route);
 
 /* ================= واجهة الزبون ================= */
-let PRODUCTS = [], mode = "توصيل", shopBooted = false;
+let PRODUCTS = [], mode = "توصيل", shopBooted = false, shopTitle = "";
 const cart = {};
 async function bootShop(){
   if (shopBooted) return; shopBooted = true;
@@ -535,7 +562,7 @@ async function bootShop(){
   catch(e){ $("list").innerHTML = `<p class="err">تعذّر تحميل الصفحة. تحقق من الإنترنت ثم أعد التحميل.</p>`; shopBooted = false; return; }
   if (!r.ok){ $("shopName").textContent = "المحل غير موجود"; $("list").innerHTML = `<p class="note">تأكد من الرابط أو من كود QR.</p>`; $("cartBar").classList.add("hide"); return; }
   $("shopName").textContent = r.shop.name; { const n=[...r.shop.name].length; $("shopName").className = n>34?"l3":n>20?"l2":""; } $("shopTag").textContent = r.shop.tagline || "اختر منتجاتك والكمية، ثم أرسل طلبك بضغطة واحدة.";
-  document.title = r.shop.name + " · طلباتي";
+  document.title = r.shop.name + " · طلباتي"; shopTitle = r.shop.name; if (!location.hash) setManifest(shopTitle);
   PRODUCTS = r.products;
   $("list").innerHTML = PRODUCTS.map((p,i) => `
     <div class="item" id="it-${i}">
@@ -622,6 +649,7 @@ async function load(){
     fresh.forEach(o => freshIds.add(o.id));
     orders = r.orders; products = r.products; shop = r.shop;
     $("adminTitle").textContent = shop.name;
+    if (location.hash === "#admin" && mfAdmin !== shop.name){ mfAdmin = shop.name; setManifest("لوحة " + shop.name); }
     render();
     $("sync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-MA",{hour:"2-digit",minute:"2-digit"}) + " · تتحدّث تلقائياً كل 20 ثانية";
   } catch(e){ $("sync").textContent = "تعذّر الاتصال، ستُعاد المحاولة تلقائياً…"; }
