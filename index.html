@@ -268,6 +268,9 @@ header p{margin:0;color:#d8e3c6}
 .pay-ask{margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pay-ask b{display:block;margin-bottom:6px;font-size:15px}
 .pay-ask .acts{margin-top:4px}
+.push-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff7e0;border:1px solid #ecd08a;color:#5a4410;border-radius:14px;padding:12px 14px;margin:12px 0 4px}
+.push-bar b{display:block;font-size:15px}.push-bar span{font-size:13px}
+.push-bar button{flex:none}
 .lines div span:last-child,.sum div span:last-child{white-space:nowrap;flex:none}
 @media (max-width:420px){.fee{flex-wrap:wrap}.fee>span:first-child{flex-basis:100%}.acts>*{flex:1 1 auto;text-align:center}.acts .wa{flex-basis:100%}}
 .prep div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:17px}
@@ -302,6 +305,7 @@ header p{margin:0;color:#d8e3c6}
       <button data-t="set">الإعدادات</button>
     </div>
     <section id="t-orders">
+      <div class="push-bar hide" id="pushBar"><div><b>فعّل تنبيهات الطلبات</b><span>تصلك رنة وإشعار بكل طلب جديد، حتى والتطبيق مغلق.</span></div><button type="button" class="btn-ok" id="pushBarOn">تفعيل</button></div>
       <div class="stats" id="stats"></div>
       <div class="seg" style="margin-bottom:10px" id="filter">
         <button class="on" data-f="active">الجارية</button><button data-f="new">جديد</button><button data-f="ready">جاهز</button><button data-f="done">سُلّم</button>
@@ -330,6 +334,10 @@ header p{margin:0;color:#d8e3c6}
       <label for="sPhone">رقم الهاتف</label><input id="sPhone" maxlength="25" dir="ltr" style="text-align:right">
       <div class="okm" id="setMsg"></div>
       <button class="btn-ok" id="saveShop" type="button">حفظ</button>
+      <h3 style="margin-top:28px">تنبيهات الطلبات على هذا الهاتف</h3>
+      <p class="note" id="pushState" style="margin:4px 0 8px"></p>
+      <div class="acts"><button class="btn-ok" id="pushOn" type="button">تفعيل التنبيهات</button><button id="pushTest" class="hide" type="button">إرسال تنبيه تجريبي</button></div>
+      <div class="err" id="pushMsg"></div>
       <h3 style="margin-top:28px">معلومات الدفع</h3>
       <p class="note" style="margin:4px 0 6px">تُدخلها مرة واحدة، ثم تختار إرسالها للزبون على واتساب بعد إرسال المجموع.</p>
       <label class="pay-opt"><input type="checkbox" id="pyBankOn"> تحويل إلى حساب بنكي</label>
@@ -671,11 +679,80 @@ $("unlock").onclick = async () => {
 };
 $("pin").addEventListener("keydown", e => { if(e.key==="Enter") $("unlock").click(); });
 $("logout").onclick = () => lock("");
+/* ---- إشعارات الطلبات (رنة + عدد فوق الأيقونة) ---- */
+const PUSH_FN = CFG.supabaseUrl.replace(/\/+$/,"") + "/functions/v1/push";
+const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let swReg = null;
+async function swReady(){
+  if (!("serviceWorker" in navigator)) return null;
+  if (!swReg) { swReg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; }
+  return swReg;
+}
+const b64u = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushSub(){ try { const r = await swReady(); return r ? await r.pushManager.getSubscription() : null; } catch(e){ return null; } }
+async function pushStatus(){
+  let txt, on = false;
+  if (!pushOK) txt = isIOS ? "على الآيفون: أضف لوحتك إلى الشاشة الرئيسية من زر المشاركة في Safari، ثم افتحها من الأيقونة وفعّل التنبيهات." : "هذا المتصفح لا يدعم الإشعارات. استعمل Chrome على الهاتف.";
+  else if (Notification.permission === "denied") txt = "الإشعارات ممنوعة لهذا الموقع. افتح إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، واسمح بها لهذا الموقع.";
+  else if (Notification.permission === "granted" && await pushSub()) { on = true; txt = "التنبيهات مفعّلة على هذا الهاتف ✓ ستصلك رنة وإشعار بكل طلب جديد."; }
+  else txt = "غير مفعّلة. اضغط «تفعيل التنبيهات» واسمح بالإشعارات.";
+  $("pushState").textContent = txt;
+  $("pushOn").classList.toggle("hide", on || !pushOK || Notification.permission === "denied");
+  $("pushTest").classList.toggle("hide", !on);
+  $("pushBar").classList.toggle("hide", on || !pushOK || Notification.permission === "denied");
+  return on;
+}
+async function pushEnable(){
+  $("pushMsg").className = "err"; $("pushMsg").textContent = "";
+  if (!pushOK) return pushStatus();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { $("pushMsg").textContent = "لم تُمنح صلاحية الإشعارات."; return pushStatus(); }
+    const reg = await swReady();
+    const { key } = await (await fetch(PUSH_FN)).json();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }); }
+      catch(e){ const old = await reg.pushManager.getSubscription(); if (old) await old.unsubscribe(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }); }
+    }
+    const r = await m("tb_m_push_subscribe", { p_sub: sub.toJSON() });
+    if (!r.ok) throw new Error("save");
+    $("pushMsg").className = "okm"; $("pushMsg").textContent = "تم التفعيل ✓ جرّب «إرسال تنبيه تجريبي».";
+  } catch(e){ $("pushMsg").textContent = "تعذّر تفعيل التنبيهات، أعد المحاولة."; }
+  pushStatus();
+}
+$("pushOn").onclick = pushEnable;
+$("pushBarOn").onclick = () => { showTab("set"); pushEnable(); };
+$("pushTest").onclick = async () => {
+  $("pushMsg").className = "err"; $("pushMsg").textContent = "";
+  try { const r = await m("tb_m_push_test");
+    if (r.ok) { $("pushMsg").className = "okm"; $("pushMsg").textContent = "أُرسل التنبيه، سيصلك خلال ثوانٍ."; }
+    else $("pushMsg").textContent = r.error === "nosub" ? "فعّل التنبيهات أولاً." : "تعذّر الإرسال.";
+  } catch(e){ $("pushMsg").textContent = "تعذّر الاتصال."; }
+};
+async function pushOnOpen(){
+  if (!("serviceWorker" in navigator)) return pushStatus();
+  try {
+    const reg = await swReady();
+    (await reg.getNotifications()).forEach(n => n.close());   // فتح اللوحة يمسح الإشعارات المعروضة
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === "granted") m("tb_m_push_subscribe", { p_sub: sub.toJSON() }).catch(()=>{});
+  } catch(e){}
+  pushStatus();
+}
+
 function openPanel(){
   $("lock").classList.add("hide"); $("panel").classList.remove("hide"); $("logout").classList.remove("hide");
   $("pin").value = ""; seen = null; prodsDirty = true; load();
   clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000);
+  pushOnOpen();
 }
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || $("panel").classList.contains("hide") || !swReg) return;
+  try { (await swReg.getNotifications()).forEach(n => n.close()); } catch(e){}
+  load();
+});
 let actx;
 function beep(){
   try { actx ||= new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
@@ -744,6 +821,7 @@ function render(){
   $("stats").innerHTML = `<div><b>${nNew}</b>جديد</div><div><b>${orders.filter(o=>o.status==="ready").length}</b>جاهز</div><div><b>${fmt(todays.reduce((s,o)=>s+total(o),0))}</b>درهم اليوم</div>`;
   $("newDot").textContent = nNew; $("newDot").classList.toggle("hide", !nNew);
   document.title = (nNew ? `(${nNew}) ` : "") + (shop.name || "لوحة التاجر");
+  try { if (navigator.setAppBadge) nNew ? navigator.setAppBadge(nNew) : navigator.clearAppBadge(); } catch(e){}
   const list = orders.filter(o => filter==="active" ? o.status!=="done" : o.status===filter);
   $("orders").innerHTML = list.length ? list.map(o => {
     const id = Number(o.id);
