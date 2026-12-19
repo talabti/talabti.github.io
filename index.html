@@ -268,6 +268,11 @@ header p{margin:0;color:#d8e3c6}
 .pay-ask{margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pay-ask b{display:block;margin-bottom:6px;font-size:15px}
 .pay-ask .acts{margin-top:4px}
+.pw{position:relative}
+.pw input{padding-inline-end:52px;letter-spacing:.04em}
+.pw .pw-eye{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);width:42px;min-height:38px;height:38px;padding:0;display:grid;place-items:center;background:transparent;color:var(--mute);border-radius:10px}
+.pw .pw-eye:hover,.pw .pw-eye:focus-visible{background:var(--line);color:var(--ink);outline:none}
+.pw .pw-eye svg{width:22px;height:22px}
 .push-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff7e0;border:1px solid #ecd08a;color:#5a4410;border-radius:14px;padding:12px 14px;margin:12px 0 4px}
 .push-bar b{display:block;font-size:15px}.push-bar span{font-size:13px}
 .push-bar button{flex:none}
@@ -421,6 +426,22 @@ const CFG = {
 /* ============================================= */
 
 const $ = id => document.getElementById(id);
+
+/* ---- زر إظهار/إخفاء الرمز السري ---- */
+const EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>`;
+function pwSet(inp, show){
+  const b = inp.parentElement.querySelector(".pw-eye"); inp.type = show ? "text" : "password";
+  b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute("aria-pressed", show); b.setAttribute("aria-label", show ? "إخفاء الرمز" : "إظهار الرمز"); b.title = b.getAttribute("aria-label");
+}
+for (const inp of document.querySelectorAll('input[type="password"]')){
+  const w = document.createElement("div"); w.className = "pw"; inp.before(w); w.append(inp);
+  const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; w.append(b);
+  b.addEventListener("mousedown", e => e.preventDefault());
+  b.onclick = () => { pwSet(inp, inp.type === "password"); inp.focus(); };
+  pwSet(inp, false);
+}
+const pwHideAll = () => document.querySelectorAll(".pw input").forEach(i => pwSet(i, false));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => (Math.round(Number(n)*100)/100).toLocaleString("en-US",{maximumFractionDigits:2});
 const intl = p => "212" + String(p).replace(/\D/g,"").replace(/^00/,"").replace(/^212/,"").replace(/^0/,"");
@@ -663,7 +684,7 @@ async function load(){
   } catch(e){ $("sync").textContent = "تعذّر الاتصال، ستُعاد المحاولة تلقائياً…"; }
 }
 function lock(msg){
-  clearInterval(timer); M.pin = ""; ses.del("m_pin");
+  clearInterval(timer); M.pin = ""; ses.del("m_pin"); if (!msg) pwHideAll();
   $("panel").classList.add("hide"); $("lock").classList.remove("hide"); $("logout").classList.add("hide");
   $("pinErr").textContent = msg || "";
 }
@@ -983,7 +1004,7 @@ async function sLoad(){
     </div><div id="rp-${esc(x.id)}"></div></div>`).join("") : `<p class="note">لا يوجد تجار بعد.</p>`;
   return true;
 }
-function sLock(msg){ SP = ""; ses.del("s_pin"); $("sPanel").classList.add("hide"); $("sLock").classList.remove("hide"); $("sLogout").classList.add("hide"); $("sPinErr").textContent = msg||""; }
+function sLock(msg){ SP = ""; ses.del("s_pin"); if (!msg) pwHideAll(); $("sPanel").classList.add("hide"); $("sLock").classList.remove("hide"); $("sLogout").classList.add("hide"); $("sPinErr").textContent = msg||""; }
 async function sOpen(){
   try { if (await sLoad()){ $("sLock").classList.add("hide"); $("sPanel").classList.remove("hide"); $("sLogout").classList.remove("hide"); } }
   catch(e){ $("sPinErr").textContent = "تعذّر الاتصال"; }
